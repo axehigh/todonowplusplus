@@ -31,6 +31,16 @@
                   @ionBlur="() => handleRename(index, list.name)"
                 />
               </div>
+              <div class="list-subrow">
+                <ion-checkbox
+                  v-model="list.removeOnComplete"
+                  @ionChange="() => handleRemoveOnCompleteChange(index, !!list.removeOnComplete)"
+                  mode="ios"
+                  class="remove-on-complete-checkbox"
+                >
+                  <span class="checkbox-label">Remove items on completion</span>
+                </ion-checkbox>
+              </div>
             </ion-label>
             <ion-badge slot="end" color="tertiary" v-if="list.items.length > 0">
               {{ list.items.filter(t => !t.completed).length }}
@@ -67,6 +77,7 @@ import {
   IonItemDivider,
   IonBadge,
   IonInput,
+  IonCheckbox,
   IonButton,
   IonIcon,
   alertController,
@@ -99,6 +110,10 @@ const handleReorder = (event: CustomEvent) => {
 
 const handleRename = async (index: number, newName: string) => {
   await todoService.renameList(index, newName ?? '');
+};
+
+const handleRemoveOnCompleteChange = async (index: number, removeOnComplete: boolean) => {
+  await todoService.setListRemoveOnComplete(index, removeOnComplete);
 };
 
 const handleDelete = async (index: number) => {
@@ -196,6 +211,16 @@ const confirmArchive = async () => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.list-subrow {
+  margin-top: 6px;
+  margin-left: 24px;
+}
+
+.checkbox-label {
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
 }
 
 .list-position {
