@@ -1,5 +1,8 @@
 import { nextTick, type Ref } from 'vue';
-import { alertController, modalController, toastController } from '@ionic/vue';
+import { actionSheetController, alertController, modalController, toastController } from '@ionic/vue';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
+import { copyOutline, shareOutline } from 'ionicons/icons';
 import { todoService, gamificationService } from '../services';
 import type { TodoItem, TodoList } from '../services/TodoService';
 
@@ -53,30 +56,88 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
     await todoService.addTodo(selectedListIndex.value, text);
   };
 
-  const copyCurrentListToClipboard = async () => {
-    const list = currentList.value;
-    if (!list) return;
-
-    const text = todoService.exportListToText(selectedListIndex.value);
-    if (!text) return;
-
+  const copyTextWithToast = async (text: string, message: string) => {
     try {
       await writeTextToClipboard(text);
       const toast = await toastController.create({
-        message: `Copied "${list.name}" to clipboard`,
+        message,
         duration: 1500,
         color: 'success',
       });
       await toast.present();
     } catch (error) {
-      console.error('Failed to copy list to clipboard:', error);
+      console.error('Failed to copy to clipboard:', error);
       const toast = await toastController.create({
-        message: 'Could not copy list to clipboard',
+        message: 'Could not copy to clipboard',
         duration: 2000,
         color: 'danger',
       });
       await toast.present();
     }
+  };
+
+  const copyCurrentListToClipboard = async () => {
+    const list = currentList.value;
+    if (!list) return;
+
+    const text = todoService.exportListToText(selectedListIndex.value);
+    if (text) await copyTextWithToast(text, `Copied "${list.name}" to clipboard`);
+  };
+
+  const shareTodo = async (todo: TodoItem) => {
+    const text = todoService.formatTodoForSharing(todo);
+    if (!text) return;
+
+    const openShareUrl = async (url: string) => {
+      if (Capacitor.isNativePlatform()) {
+        await Browser.open({ url });
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    };
+
+    const shareWithSystem = async () => {
+      const nav = navigator as Navigator & {
+        share?: (data: { title?: string; text?: string }) => Promise<void>;
+      };
+      if (typeof nav.share === 'function') {
+        try {
+          await nav.share({ title: 'Todo', text });
+          return;
+        } catch (error) {
+          if ((error as DOMException)?.name === 'AbortError') return;
+        }
+      }
+      // Web Share API unavailable (or failed): keep the task usable.
+      await copyTextWithToast(text, 'Task copied to clipboard');
+    };
+
+    const sheet = await actionSheetController.create({
+      header: 'Share task',
+      subHeader: text.length > 140 ? `${text.slice(0, 137)}...` : text,
+      buttons: [
+        {
+          text: 'Share...',
+          icon: shareOutline,
+          handler: () => { void shareWithSystem(); },
+        },
+        {
+          text: 'Telegram',
+          handler: () => { void openShareUrl(`https://t.me/share/url?text=${encodeURIComponent(text)}`); },
+        },
+        {
+          text: 'WhatsApp',
+          handler: () => { void openShareUrl(`https://wa.me/?text=${encodeURIComponent(text)}`); },
+        },
+        {
+          text: 'Copy to clipboard',
+          icon: copyOutline,
+          handler: () => { void copyTextWithToast(text, 'Task copied to clipboard'); },
+        },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
   };
 
   const toggleTodoItem = async (todo: TodoItem, index: number) => {
@@ -466,6 +527,7 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
   return {
     quickAddTodo,
     copyCurrentListToClipboard,
+    shareTodo,
     toggleTodoItem,
     deleteTodoItem,
     handleReorder,

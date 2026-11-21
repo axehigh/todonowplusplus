@@ -90,6 +90,7 @@
           @quick-add="handleQuickAdd"
           @toggle-todo="({ todo, index }) => toggleTodoItem(todo, index)"
           @edit-todo="({ todo, index }) => presentEditTodoAlert(todo, index)"
+          @share-todo="({ todo }) => shareTodo(todo)"
           @move-todo="({ todo, index }) => presentMoveTodoAlert(todo, index)"
           @delete-todo="({ todo, index }) => deleteTodoItem(todo, index)"
           @reorder="({ from, to }) => handleReorder({ detail: { from, to, complete: () => {} } } as any, filteredItems)"
@@ -187,6 +188,7 @@ const funMode = computed(() => gamificationService.funMode.value);
 const {
   quickAddTodo,
   copyCurrentListToClipboard,
+  shareTodo,
   toggleTodoItem,
   deleteTodoItem,
   handleReorder,

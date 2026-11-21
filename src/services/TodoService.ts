@@ -495,6 +495,11 @@ export class TodoService {
         return [`# ${list.name}`, ...list.items.map(item => this.reconstructTodoLine(item))].join('\n');
     }
 
+    /** Human-readable todo.txt line used when sharing one item. */
+    formatTodoForSharing(item: TodoItem): string {
+        return this.reconstructTodoLine(item);
+    }
+
     isOverdue(dateStr?: string): boolean {
         if (!dateStr) return false;
         const today = new Date().toISOString().split('T')[0];

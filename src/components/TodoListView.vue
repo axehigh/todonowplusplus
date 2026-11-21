@@ -27,6 +27,7 @@
           :todo="todo"
           @toggle="$emit('toggle-todo', { todo, index })"
           @edit="$emit('edit-todo', { todo, index })"
+          @share="$emit('share-todo', { todo, index })"
         />
         <ion-item-options side="start">
           <ion-item-option
@@ -104,6 +105,7 @@ const emit = defineEmits<{
   (e: 'quick-add'): void;
   (e: 'toggle-todo', payload: { todo: TodoItem; index: number }): void;
   (e: 'edit-todo', payload: { todo: TodoItem; index: number }): void;
+  (e: 'share-todo', payload: { todo: TodoItem; index: number }): void;
   (e: 'move-todo', payload: { todo: TodoItem; index: number }): void;
   (e: 'delete-todo', payload: { todo: TodoItem; index: number }): void;
   (e: 'reorder', payload: { from: number; to: number }): void;

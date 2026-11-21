@@ -52,6 +52,14 @@
         </div>
       </div>
     </ion-label>
+    <ion-button
+      slot="end"
+      fill="clear"
+      aria-label="Share task"
+      @click.stop="$emit('share')"
+    >
+      <ion-icon :icon="shareOutline"></ion-icon>
+    </ion-button>
     <ion-reorder slot="end" />
   </ion-item>
 </template>
@@ -64,9 +72,10 @@ import {
   IonBadge,
   IonIcon,
   IonText,
+  IonButton,
   IonReorder,
 } from '@ionic/vue';
-import { calendarOutline, checkmarkDoneOutline, linkOutline, timeOutline } from 'ionicons/icons';
+import { calendarOutline, checkmarkDoneOutline, linkOutline, shareOutline, timeOutline } from 'ionicons/icons';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import type { TodoItem } from '../services/TodoService';
@@ -79,6 +88,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'toggle'): void;
   (e: 'edit'): void;
+  (e: 'share'): void;
 }>();
 
 const onToggle = () => emit('toggle');

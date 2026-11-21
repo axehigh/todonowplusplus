@@ -61,6 +61,19 @@ describe('TodoService url tag', () => {
     expect(service.exportListToText(0)).toBe('# Work\nWrite docs\n(A) Send report');
   });
 
+  it('formats a single item for sharing', async () => {
+    const { service } = createService(
+      '# Work\n(A) Send report due:2026-12-01 cat:Quick url:https://example.com/r\n'
+    );
+
+    await service.loadTodos();
+    const item = service.lists.value[0].items[0];
+
+    expect(service.formatTodoForSharing(item)).toBe(
+      '(A) Send report due:2026-12-01 cat:Quick url:https://example.com/r'
+    );
+  });
+
   it('uses the link as the title when it is the only content', async () => {
     const { service } = createService('# Links\nurl:https://example.com/only\n');
 
