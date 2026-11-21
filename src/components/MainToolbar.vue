@@ -102,6 +102,21 @@
             <ion-icon :icon="swapVerticalOutline"></ion-icon>
           </ion-button>
         </span>
+
+        <span
+          class="ag-tooltip"
+          v-if="isAuthenticated && hasCurrentList && !isFocusMode && !isGlobalCategoryMode"
+          data-label="Copy list to clipboard"
+        >
+          <ion-button
+            id="btnCopyList"
+            @click="$emit('export-current-list')"
+            color="light"
+            aria-label="Copy list to clipboard"
+          >
+            <ion-icon :icon="copyOutline"></ion-icon>
+          </ion-button>
+        </span>
       </ion-buttons>
     </ion-toolbar>
   </ion-header>
@@ -125,6 +140,7 @@ import {
   eyeOutline,
   eyeOffOutline,
   swapVerticalOutline,
+  copyOutline,
   searchOutline,
   alarmOutline,
   checkmarkDoneOutline,
@@ -151,6 +167,7 @@ const emit = defineEmits<{
   (e: 'update:searchText', value: string): void;
   (e: 'update:showCompleted', value: boolean): void;
   (e: 'toggle-sort-mode'): void;
+  (e: 'export-current-list'): void;
   (e: 'open-search'): void;
   (e: 'select-category', value: 'Reminders' | 'Quick' | 'Deep'): void;
 }>();

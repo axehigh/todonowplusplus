@@ -53,6 +53,14 @@ describe('TodoService url tag', () => {
     expect(getStored()).not.toContain('url:https://example.com/plain');
   });
 
+  it('exports a single list with its header and todo lines', async () => {
+    const { service } = createService('# Work\nWrite docs\n(A) Send report\n');
+
+    await service.loadTodos();
+
+    expect(service.exportListToText(0)).toBe('# Work\nWrite docs\n(A) Send report');
+  });
+
   it('uses the link as the title when it is the only content', async () => {
     const { service } = createService('# Links\nurl:https://example.com/only\n');
 

@@ -33,6 +33,7 @@
         @update:searchText="val => (searchText = val)"
         @update:showCompleted="val => (showCompleted = val)"
         @toggle-sort-mode="toggleSortMode"
+        @export-current-list="copyCurrentListToClipboard"
         @open-search="() => (isSearchSheetOpen = true)"
         @select-category="handleToolbarCategoryClick"
       />
@@ -185,6 +186,7 @@ const funMode = computed(() => gamificationService.funMode.value);
 
 const {
   quickAddTodo,
+  copyCurrentListToClipboard,
   toggleTodoItem,
   deleteTodoItem,
   handleReorder,

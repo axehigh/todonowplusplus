@@ -488,6 +488,13 @@ export class TodoService {
         return line.trim();
     }
 
+    /** Serialize a single list as todo.txt text for clipboard export. */
+    exportListToText(listIndex: number): string {
+        const list = this.lists.value[listIndex];
+        if (!list) return '';
+        return [`# ${list.name}`, ...list.items.map(item => this.reconstructTodoLine(item))].join('\n');
+    }
+
     isOverdue(dateStr?: string): boolean {
         if (!dateStr) return false;
         const today = new Date().toISOString().split('T')[0];

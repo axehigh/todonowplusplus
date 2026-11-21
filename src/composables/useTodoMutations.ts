@@ -1,7 +1,31 @@
 import { nextTick, type Ref } from 'vue';
-import { alertController, modalController } from '@ionic/vue';
+import { alertController, modalController, toastController } from '@ionic/vue';
 import { todoService, gamificationService } from '../services';
 import type { TodoItem, TodoList } from '../services/TodoService';
+
+async function writeTextToClipboard(text: string): Promise<void> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch {
+    // Fall back for WebViews/browsers where the async Clipboard API is blocked.
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    if (!document.execCommand('copy')) throw new Error('Copy command failed');
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
 
 interface UseTodoMutationsOptions {
   lists: Ref<TodoList[]>;
@@ -27,6 +51,32 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
     if (!text) return;
     quickAddText.value = '';
     await todoService.addTodo(selectedListIndex.value, text);
+  };
+
+  const copyCurrentListToClipboard = async () => {
+    const list = currentList.value;
+    if (!list) return;
+
+    const text = todoService.exportListToText(selectedListIndex.value);
+    if (!text) return;
+
+    try {
+      await writeTextToClipboard(text);
+      const toast = await toastController.create({
+        message: `Copied "${list.name}" to clipboard`,
+        duration: 1500,
+        color: 'success',
+      });
+      await toast.present();
+    } catch (error) {
+      console.error('Failed to copy list to clipboard:', error);
+      const toast = await toastController.create({
+        message: 'Could not copy list to clipboard',
+        duration: 2000,
+        color: 'danger',
+      });
+      await toast.present();
+    }
   };
 
   const toggleTodoItem = async (todo: TodoItem, index: number) => {
@@ -415,6 +465,7 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
 
   return {
     quickAddTodo,
+    copyCurrentListToClipboard,
     toggleTodoItem,
     deleteTodoItem,
     handleReorder,
