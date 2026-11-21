@@ -108,7 +108,7 @@
           slot="fixed"
           v-if="isAuthenticated && lists.length > 0 && !isFocusMode && !isGlobalCategoryMode"
         >
-          <ion-fab-button @click="presentAddTodoModal" class="gradient-fab">
+          <ion-fab-button @click="() => presentAddTodoModal()" class="gradient-fab">
             <ion-icon :icon="add"></ion-icon>
           </ion-fab-button>
         </ion-fab>
@@ -140,7 +140,7 @@ import {
   onIonViewWillEnter
 } from '@ionic/vue';
 import {add} from 'ionicons/icons';
-import {computed, ref, watch} from 'vue';
+import {computed, onMounted, ref, watch} from 'vue';
 import {App} from '@capacitor/app';
 import {Capacitor} from '@capacitor/core';
 import {dropboxService, gamificationService, todoService} from '../services';
@@ -206,6 +206,59 @@ const {
 
 const handleQuickAdd = () => quickAddTodo(quickAddText);
 
+// Links shared from another app arrive as either a bare URL, text containing a
+// URL, or a deep link like todonowplusplus://add?url=... . Normalize all three
+// into the add-task modal.
+const parseSharedPayload = (raw: string): { text: string; url?: string } => {
+  const trimmed = raw.trim();
+  if (!trimmed) return { text: '' };
+
+  const match = trimmed.match(/https?:\/\/\S+/i);
+  if (!match) return { text: trimmed };
+
+  const url = match[0];
+  const text = trimmed === url ? url : trimmed.replace(url, '').trim() || url;
+  return { text, url };
+};
+
+const handleIncomingLink = (raw: string) => {
+  let payload = raw.trim();
+  if (!payload) return;
+
+  try {
+    const parsed = new URL(payload);
+    const fromQuery = parsed.searchParams.get('url') || parsed.searchParams.get('text');
+    if (fromQuery) payload = fromQuery.trim();
+  } catch {
+    // Plain text shared from another app; handled below.
+  }
+
+  const { text, url } = parseSharedPayload(payload);
+  if (!text && !url) return;
+  presentAddTodoModal({ text, url });
+};
+
+onMounted(() => {
+  const params = new URLSearchParams(window.location.search);
+  const incoming = params.get('url') || params.get('text');
+  if (incoming) {
+    handleIncomingLink(incoming);
+    params.delete('url');
+    params.delete('text');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      document.title,
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+    );
+  }
+});
+
+if (Capacitor.isNativePlatform()) {
+  App.addListener('appUrlOpen', (event: { url: string }) => {
+    handleIncomingLink(event.url);
+  });
+}
 
 const filteredItems = computed(() => {
     let items: TodoItem[] = [];

@@ -16,6 +16,7 @@ export interface TodoItem {
     category?: TaskCategory;
     timeSpent?: number; // Time spent in minutes (for Long Task category)
     note?: string;
+    url?: string; // Link attached to the task (stored as url:... in todo.txt)
 }
 
 export interface TodoList {
@@ -158,12 +159,31 @@ export class TodoService {
             item.text = item.text.replace(spentRegex, '').trim();
         }
         
-        // 6. Note (note:Longer text)
+        // 6. URL (url:https://...)
+        const urlRegex = /\burl:(https?:\/\/[^\s]+)/i;
+        const urlMatch = item.text.match(urlRegex);
+        if (urlMatch) {
+            item.url = urlMatch[1];
+            item.text = item.text.replace(urlRegex, '').trim();
+        }
+
+        // 7. Note (note:Longer text)
         const noteRegex = /\bnote:(.+)$/;
         const noteMatch = item.text.match(noteRegex);
         if (noteMatch) {
             item.note = noteMatch[1].trim().replace(/\\n/g, '\n');
             item.text = item.text.replace(noteRegex, '').trim();
+        }
+
+        // A pasted link in the task text is still a link, even without an explicit url: tag.
+        if (!item.url) {
+            const plainUrl = item.text.match(/https?:\/\/[^\s]+/i);
+            if (plainUrl) item.url = plainUrl[0];
+        }
+
+        // A task that is only a link should still have a readable title.
+        if (!item.text && item.url) {
+            item.text = item.url;
         }
 
         return item;
@@ -241,7 +261,7 @@ export class TodoService {
         await this.saveTodos();
     }
 
-    async updateTodo(listIndex: number, todoIndex: number, updates: Partial<Pick<TodoItem, 'text' | 'priority' | 'dueDate' | 'category' | 'timeSpent' | 'note'>>) {
+    async updateTodo(listIndex: number, todoIndex: number, updates: Partial<Pick<TodoItem, 'text' | 'priority' | 'dueDate' | 'category' | 'timeSpent' | 'note' | 'url'>>) {
         const list = this.lists.value[listIndex];
         if (!list || !list.items[todoIndex]) return;
         this.markDirty();
@@ -255,6 +275,7 @@ export class TodoService {
         if (updates.category !== undefined) item.category = updates.category || undefined;
         if (updates.timeSpent !== undefined) item.timeSpent = updates.timeSpent;
         if (updates.note !== undefined) item.note = updates.note || undefined;
+        if (updates.url !== undefined) item.url = updates.url || undefined;
 
         // If the text changed, update the game tracking file to keep IDs in sync
         if (this.gameTracker && updates.text !== undefined && oldText !== updates.text) {
@@ -452,6 +473,12 @@ export class TodoService {
 
         if (item.timeSpent !== undefined && item.timeSpent > 0) {
             line += ` spent:${item.timeSpent}`;
+        }
+
+        // Keep url before note so the note regex does not swallow it on the next parse.
+        // If the URL is already in the text, don't store it twice.
+        if (item.url && !item.text.includes(item.url)) {
+            line += ` url:${item.url}`;
         }
 
         if (item.note) {

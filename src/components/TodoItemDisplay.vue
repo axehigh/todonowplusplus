@@ -13,6 +13,12 @@
       <p class="todo-note" v-if="todo.note">
         {{ todo.note }}
       </p>
+      <p class="todo-link" v-if="todo.url">
+        <ion-icon :icon="linkOutline" size="small"></ion-icon>
+        <a :href="todo.url" target="_blank" rel="noopener noreferrer" @click.prevent.stop="openUrl(todo.url)">
+          {{ linkLabel(todo.url) }}
+        </a>
+      </p>
       <div class="todo-meta" v-if="todo.priority || todo.category || todo.dueDate || todo.timeSpent">
         <div class="meta-row">
           <ion-badge
@@ -60,7 +66,9 @@ import {
   IonText,
   IonReorder,
 } from '@ionic/vue';
-import { calendarOutline, checkmarkDoneOutline, timeOutline } from 'ionicons/icons';
+import { calendarOutline, checkmarkDoneOutline, linkOutline, timeOutline } from 'ionicons/icons';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import type { TodoItem } from '../services/TodoService';
 import { todoService } from '../services';
 
@@ -75,6 +83,22 @@ const emit = defineEmits<{
 
 const onToggle = () => emit('toggle');
 const onEdit = () => emit('edit');
+
+const linkLabel = (value: string) => {
+  try {
+    return new URL(value).hostname.replace(/^www\./, '');
+  } catch {
+    return value;
+  }
+};
+
+const openUrl = async (value: string) => {
+  if (Capacitor.isNativePlatform()) {
+    await Browser.open({ url: value });
+  } else {
+    window.open(value, '_blank', 'noopener,noreferrer');
+  }
+};
 
 const getPriorityColor = (priority?: string) => {
   switch (priority) {
@@ -149,6 +173,22 @@ const isDueToday = (dateStr?: string) => todoService.isDueToday(dateStr);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.todo-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0 0;
+  font-size: 0.8rem;
+}
+
+.todo-link a {
+  color: var(--ion-color-primary);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .todo-meta {

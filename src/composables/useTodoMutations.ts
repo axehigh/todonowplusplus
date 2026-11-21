@@ -320,9 +320,13 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
     await moveAlert.present();
   };
 
-  const presentAddTodoModal = async () => {
+  const presentAddTodoModal = async (initial?: { text?: string; url?: string }) => {
     const modal = await modalController.create({
       component: (await import('../components/AddTodoModal.vue')).default,
+      componentProps: {
+        initialText: initial?.text || '',
+        initialUrl: initial?.url || '',
+      },
     });
 
     modal.onWillDismiss().then((ev) => {
@@ -372,6 +376,7 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
         initialTimeSpent:
           typeof todo.timeSpent === 'number' ? todo.timeSpent : undefined,
         initialNote: todo.note || '',
+        initialUrl: todo.url || '',
         listNames: lists.value.map((l) => l.name),
         initialListIndex: listIdx,
       },
@@ -387,6 +392,7 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
           category: updates.category,
           timeSpent: updates.timeSpent,
           note: updates.note,
+          url: updates.url,
         });
 
         const toListIdx: number | undefined = updates.moveToListIndex;

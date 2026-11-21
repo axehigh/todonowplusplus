@@ -25,6 +25,19 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="db-a318e6pi24hal9y" android:host="oauth2redirect" />
             </intent-filter>
+            <!-- Receive links shared from other apps ("Share" -> TodoNow++) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- Deep link: todonowplusplus://add?url=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="todonowplusplus" android:host="add" />
+            </intent-filter>
         </activity>
 
         <provider

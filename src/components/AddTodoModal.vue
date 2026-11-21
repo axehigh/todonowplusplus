@@ -14,6 +14,19 @@
       <ion-input v-model="text" placeholder="What needs to be done?"></ion-input>
     </ion-item>
 
+    <ion-item>
+      <ion-label position="stacked">Link</ion-label>
+      <ion-input
+        type="url"
+        inputmode="url"
+        v-model="url"
+        placeholder="https://example.com/article"
+      ></ion-input>
+      <ion-button slot="end" fill="clear" @click="pasteUrl">Paste</ion-button>
+    </ion-item>
+    <ion-text color="danger" class="field-hint" v-if="urlError">{{ urlError }}</ion-text>
+    <ion-text color="medium" class="field-hint" v-else-if="clipboardMessage">{{ clipboardMessage }}</ion-text>
+
     <!-- List selector (only in edit mode and when there are multiple lists) -->
     <ion-item v-if="isEdit && listNames.length > 1">
       <ion-label>List</ion-label>
@@ -93,7 +106,7 @@
     </ion-item>
 
     <div class="ion-padding-top">
-      <ion-button expand="block" @click="save" :disabled="!text">{{ isEdit ? 'Save' : 'Add Task' }}</ion-button>
+      <ion-button expand="block" @click="save" :disabled="(!text && !url) || !!urlError">{{ isEdit ? 'Save' : 'Add Task' }}</ion-button>
     </div>
   </ion-content>
 </template>
@@ -113,6 +126,7 @@ const props = defineProps<{
   initialDueDate?: string; // YYYY-MM-DD
   initialTimeSpent?: number; // minutes
   initialNote?: string;
+  initialUrl?: string;
   listNames?: string[];
   initialListIndex?: number;
 }>();
@@ -125,7 +139,36 @@ const category = ref(props.initialCategory || '');
 const dueDate = ref(props.initialDueDate || '');
 const timeSpentLocal = ref<number | undefined>(props.initialTimeSpent);
 const note = ref(props.initialNote || '');
+const url = ref(props.initialUrl || '');
+const clipboardMessage = ref('');
 const listNames = computed(() => props.listNames ?? []);
+
+const urlError = computed(() => {
+  const value = url.value.trim();
+  if (!value) return '';
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'Use a http:// or https:// link.';
+    }
+    return '';
+  } catch {
+    return 'Enter a valid link.';
+  }
+});
+
+const pasteUrl = async () => {
+  clipboardMessage.value = '';
+  try {
+    if (!navigator.clipboard?.readText) throw new Error('Clipboard API unavailable');
+    const pasted = (await navigator.clipboard.readText()).trim();
+    if (!pasted) return;
+    url.value = pasted;
+    if (!text.value.trim()) text.value = pasted;
+  } catch {
+    clipboardMessage.value = 'Clipboard access unavailable — long-press the Link field to paste.';
+  }
+};
 const selectedListIndex = ref<number>(typeof props.initialListIndex === 'number' ? props.initialListIndex : 0);
 
 const sortedCategories = computed(() => {
@@ -170,6 +213,10 @@ const save = () => {
       todoString += ` cat:${category.value}`;
     }
 
+    if (url.value.trim()) {
+      todoString += ` url:${url.value.trim()}`;
+    }
+
     if (note.value) {
       todoString += ` note:${note.value.replace(/\n/g, '\\n')}`;
     }
@@ -182,6 +229,7 @@ const save = () => {
       priority: priority.value || '',
       category: category.value || '',
       note: note.value || '',
+      url: url.value.trim(),
     };
 
     // Only persist dueDate for Reminders; otherwise clear it
@@ -210,5 +258,9 @@ const onDateChange = () => {
 </script>
 
 <style scoped>
-/* Removed category-option* styles since we no longer render a custom layout inside ion-select-option */
+.field-hint {
+  display: block;
+  padding: 0 16px 4px;
+  font-size: 0.75rem;
+}
 </style>
