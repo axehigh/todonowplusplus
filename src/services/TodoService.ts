@@ -22,6 +22,7 @@ export interface TodoItem {
 export interface TodoList {
     name: string;
     items: TodoItem[];
+    removeOnComplete?: boolean;
 }
 
 export class TodoService {
@@ -81,7 +82,13 @@ export class TodoService {
                         if (currentList.items.length > 0 || currentList.name !== 'General') {
                             newLists.push(currentList);
                         }
-                        currentList = { name: line.substring(1).trim(), items: [] };
+                        let listHeader = line.substring(1).trim();
+                        let removeOnComplete = false;
+                        if (/\bremove\b/i.test(listHeader) || /\[remove\]/i.test(listHeader)) {
+                            removeOnComplete = true;
+                            listHeader = listHeader.replace(/\[remove\]/gi, '').replace(/\bremove\b/gi, '').trim();
+                        }
+                        currentList = { name: listHeader, items: [], removeOnComplete };
                     } else {
                         currentList.items.push(this.parseTodoLine(line));
                     }
@@ -208,16 +215,28 @@ export class TodoService {
         if (!list || !list.items[todoIndex]) return;
         this.markDirty();
 
-        const item = list.items[todoIndex];
-        item.completed = !item.completed;
-
-        if (item.completed) {
-            const today = new Date().toISOString().split('T')[0];
-            item.completedDate = today;
+        if (list.removeOnComplete) {
+            list.items.splice(todoIndex, 1);
         } else {
-            item.completedDate = undefined;
+            const item = list.items[todoIndex];
+            item.completed = !item.completed;
+
+            if (item.completed) {
+                const today = new Date().toISOString().split('T')[0];
+                item.completedDate = today;
+            } else {
+                item.completedDate = undefined;
+            }
         }
 
+        await this.saveTodos();
+    }
+
+    async setListRemoveOnComplete(listIndex: number, removeOnComplete: boolean) {
+        const list = this.lists.value[listIndex];
+        if (!list) return;
+        this.markDirty();
+        list.removeOnComplete = removeOnComplete;
         await this.saveTodos();
     }
 
@@ -413,7 +432,11 @@ export class TodoService {
                     let content = '';
 
                     for (const list of this.lists.value) {
-                        content += `# ${list.name}\n`;
+                        let header = `# ${list.name}`;
+                        if (list.removeOnComplete) {
+                            header += ' [remove]';
+                        }
+                        content += `${header}\n`;
                         for (const item of list.items) {
                             content += this.reconstructTodoLine(item) + '\n';
                         }
