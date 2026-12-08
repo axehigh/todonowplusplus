@@ -179,6 +179,8 @@ const isSearching = computed(() => searchText.value.trim().length > 0);
 const isSearchSheetOpen = ref(false);
 const sortMode = ref<'manual' | 'priority'>('manual');
 const isLoading = ref(false);
+// True while the pull-to-refresh spinner is showing
+const isRefreshing = ref(false);
 // Local, debounced visibility for the inline syncing banner
 const syncingVisible = ref(false);
 const points = computed(() => gamificationService.points.value);
@@ -194,8 +196,6 @@ const {
   handleReorder,
   presentAddListAlert,
   presentMoveTodoAlert,
-  presentRenameListAlert,
-  presentDeleteListAlert,
   presentAddTodoModal,
   presentEditTodoAlert,
 } = useTodoMutations({
@@ -342,14 +342,6 @@ const toggleSortMode = () => {
     sortMode.value = sortMode.value === 'manual' ? 'priority' : 'manual';
 };
 
-const handleMoveListUp = (index: number) => {
-  todoService.moveListUp(index);
-};
-
-const handleMoveListDown = (index: number) => {
-  todoService.moveListDown(index);
-};
-
 const checkAuth = async () => {
   isAuthenticated.value = dropboxService.isAuthenticated();
   if (isAuthenticated.value) {
@@ -386,6 +378,7 @@ if (Capacitor.isNativePlatform()) {
 }
 
 const handleRefresh = async (event: any) => {
+  isRefreshing.value = true;
   try {
     // Ensure auth status is up-to-date
     if (!dropboxService.isAuthenticated()) {
@@ -408,16 +401,20 @@ const handleRefresh = async (event: any) => {
   } finally {
     // Always complete the refresher so UI doesn't hang
     event?.target?.complete?.();
+    isRefreshing.value = false;
   }
 };
 
-// Debounce the inline syncing indicator to avoid flicker on very fast ops
+// Debounce the inline syncing indicator to avoid flicker on very fast ops.
+// Suppress it while another sync indicator is already on screen (the global
+// ion-loading overlay on app start, or the pull-to-refresh spinner), so we
+// never render two "Syncing with Dropbox..." banners at once.
 let showTimer: any = null;
 let hideTimer: any = null;
 watch(
-  () => todoService.isSyncing.value,
-  (isSyncing) => {
-    if (isSyncing) {
+  [() => todoService.isSyncing.value, isLoading, isRefreshing],
+  ([isSyncing, overlayActive, refreshing]) => {
+    if (isSyncing && !overlayActive && !refreshing) {
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
       if (!syncingVisible.value) {
         showTimer = setTimeout(() => {

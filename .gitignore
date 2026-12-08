@@ -37,3 +37,4 @@ npm-debug.log*
 /.junie/memory/tasks.md
 /android/.idea/migrations.xml
 /android/.idea/*
+/.env

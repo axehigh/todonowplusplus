@@ -12,6 +12,9 @@ npm run build:android
 ### Deploy Android
 With Android Studio.
 
+### Deploy Android on Mac
+npm run build:android && cd android && JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :app:installDebug
+
 ## Dropbox
 https://www.dropbox.com/developers/apps
 
