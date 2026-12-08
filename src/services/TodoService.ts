@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { DropboxService } from './DropboxService';
-import type { GameTrackService } from './GameTrackService';
 
 export type TaskCategory = 'Reminders' | 'Quick' | 'Deep' | '';
 
@@ -31,7 +30,6 @@ export class TodoService {
     private readonly BASE_PATH = '/';
     private readonly TODO_FILE_NAME = 'todo.txt';
     private readonly DONE_FILE_NAME = 'done.txt';
-    private gameTracker: GameTrackService | null = null;
     public isSyncing = ref<boolean>(false);
     public lastSyncTime = ref<string | null>(null);
     private syncPromise: Promise<void> | null = null;
@@ -45,11 +43,6 @@ export class TodoService {
 
     constructor(dropbox: DropboxService) {
         this.dropbox = dropbox;
-    }
-
-    /** Optional: allow wiring the game tracker so we can reflect task renames */
-    setGameTracker(tracker: GameTrackService) {
-        this.gameTracker = tracker;
     }
 
     async loadTodos() {
@@ -286,7 +279,6 @@ export class TodoService {
         this.markDirty();
 
         const item = list.items[todoIndex];
-        const oldText = item.text;
 
         if (updates.text !== undefined) item.text = updates.text;
         if (updates.priority !== undefined) item.priority = updates.priority || undefined;
@@ -295,15 +287,6 @@ export class TodoService {
         if (updates.timeSpent !== undefined) item.timeSpent = updates.timeSpent;
         if (updates.note !== undefined) item.note = updates.note || undefined;
         if (updates.url !== undefined) item.url = updates.url || undefined;
-
-        // If the text changed, update the game tracking file to keep IDs in sync
-        if (this.gameTracker && updates.text !== undefined && oldText !== updates.text) {
-            try {
-                await this.gameTracker.rename(oldText, updates.text);
-            } catch (e) {
-                console.warn('TodoService: failed to update game tracker on rename', e);
-            }
-        }
 
         await this.saveTodos();
     }

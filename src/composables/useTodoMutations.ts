@@ -1,9 +1,9 @@
-import { nextTick, type Ref } from 'vue';
+import { type Ref } from 'vue';
 import { actionSheetController, alertController, modalController, toastController } from '@ionic/vue';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { copyOutline, shareOutline } from 'ionicons/icons';
-import { todoService, gamificationService } from '../services';
+import { todoService } from '../services';
 import type { TodoItem, TodoList } from '../services/TodoService';
 
 async function writeTextToClipboard(text: string): Promise<void> {
@@ -141,18 +141,12 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
   };
 
   const toggleTodoItem = async (todo: TodoItem, index: number) => {
-    const wasCompleted = todo.completed;
-    const taskId = todo.text;
-
     if (isFocusMode.value || isGlobalCategoryMode.value) {
       for (let lIndex = 0; lIndex < lists.value.length; lIndex++) {
         const list = lists.value[lIndex];
         const tIndex = list.items.indexOf(todo);
         if (tIndex !== -1) {
           await todoService.toggleTodo(lIndex, tIndex);
-          if (!wasCompleted && todo.completed) {
-            await handleTaskCompletedEffect(taskId);
-          }
           break;
         }
       }
@@ -162,9 +156,6 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
       const tIndex = list.items.indexOf(todo);
       if (tIndex !== -1) {
         await todoService.toggleTodo(selectedListIndex.value, tIndex);
-        if (!wasCompleted && todo.completed) {
-          await handleTaskCompletedEffect(taskId);
-        }
       }
     }
   };
@@ -514,14 +505,6 @@ export function useTodoMutations(options: UseTodoMutationsOptions) {
     });
 
     await modal.present();
-  };
-
-  const handleTaskCompletedEffect = async (taskId: string) => {
-    const awarded = await gamificationService.onTaskCompletedIfEligible(taskId);
-    if (!awarded) return;
-    if (gamificationService.funMode.value === false) return;
-    if (gamificationService.reducedMotion.value === true) return;
-    await nextTick();
   };
 
   return {

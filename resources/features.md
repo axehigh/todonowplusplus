@@ -14,5 +14,5 @@ TodoNow++ is a feature-rich, modern task management application built with Ionic
 - **Deep Work Time Tracking**: Track time spent on deep work tasks using the `spent:Minutes` tag.
 - **Extended Notes**: Attach multi-line or detailed notes to any task using the `note:` tag.
 - **Archiving**: Archive completed tasks into `done.txt` with a single tap.
-- **Gamification & Fun Mode**: Enjoy optional sound effects, fun gamification elements, and customizable theme / motion settings (Dark/Light/System theme support).
+- **Theme Customization**: Choose between Dark, Light, or System theme appearance.
 - **Cross-Platform**: Built for Web and Mobile (Android / iOS via Capacitor).

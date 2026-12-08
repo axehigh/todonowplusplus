@@ -32,25 +32,6 @@
             <ion-select-option value="dark">Dark</ion-select-option>
           </ion-select>
         </ion-item>
-        <ion-item-divider v-if="!searchText || 'fun gamification'.includes(searchText.toLowerCase())">
-          <ion-label>Fun & Gamification</ion-label>
-        </ion-item-divider>
-        <ion-item v-if="!searchText || 'fun mode'.includes(searchText.toLowerCase())">
-          <ion-label>Fun Mode</ion-label>
-          <ion-toggle slot="end" :checked="funMode" @ionChange="toggleFunMode"></ion-toggle>
-        </ion-item>
-        <ion-item v-if="!searchText || 'sound effects'.includes(searchText.toLowerCase())">
-          <ion-label>Sound Effects</ion-label>
-          <ion-toggle slot="end" :checked="sound" @ionChange="toggleSound"></ion-toggle>
-        </ion-item>
-        <ion-item v-if="!searchText || 'reduced motion'.includes(searchText.toLowerCase())">
-          <ion-label>Reduced Motion</ion-label>
-          <ion-select interface="popover" :value="reducedMotionSetting" @ionChange="changeReducedMotion($event)" placeholder="Follow System">
-            <ion-select-option value="system">Follow System</ion-select-option>
-            <ion-select-option value="on">On</ion-select-option>
-            <ion-select-option value="off">Off</ion-select-option>
-          </ion-select>
-        </ion-item>
       </ion-list>
 
 
@@ -71,10 +52,9 @@
 </template>
 
 <script setup lang="ts">
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonInput, IonButton, IonButtons, IonBackButton, IonText, IonItemDivider, IonSelect, IonSelectOption, IonToggle, IonSearchbar } from '@ionic/vue';
+import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonInput, IonButton, IonButtons, IonBackButton, IonText, IonSelect, IonSelectOption, IonSearchbar } from '@ionic/vue';
 import { ref, onMounted, computed, onBeforeUnmount } from 'vue';
 import { dropboxService, todoService } from '../services';
-import { gamificationService } from '../services';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { App } from '@capacitor/app';
@@ -85,13 +65,6 @@ const clientId = ref('');
 const isAuthenticated = ref(false);
 const searchText = ref('');
 const themeMode = ref<'system' | 'light' | 'dark'>('system');
-const funMode = computed(() => gamificationService.funMode.value);
-const sound = computed(() => gamificationService.sound.value);
-const reducedMotionSetting = computed(() => {
-  const override = gamificationService.reducedMotionOverride.value;
-  if (override === null) return 'system';
-  return override ? 'on' : 'off';
-});
 const isSyncing = computed(() => todoService.isSyncing.value);
 const lastSyncTime = computed(() => todoService.lastSyncTime.value);
 
@@ -145,21 +118,6 @@ const changeTheme = (event: any) => {
   const value = event.detail.value as 'system' | 'light' | 'dark';
   themeMode.value = value;
   setTheme(value);
-};
-
-const toggleFunMode = (event: any) => {
-  gamificationService.setFunMode(!!event.detail.checked);
-};
-
-const toggleSound = (event: any) => {
-  gamificationService.setSound(!!event.detail.checked);
-};
-
-const changeReducedMotion = (event: any) => {
-  const value = event.detail.value;
-  if (value === 'system') gamificationService.setReducedMotion(null);
-  else if (value === 'on') gamificationService.setReducedMotion(true);
-  else gamificationService.setReducedMotion(false);
 };
 
 const connect = async () => {

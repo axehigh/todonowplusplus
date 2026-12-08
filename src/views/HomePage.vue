@@ -20,9 +20,6 @@
       <MainToolbar
         :page-title="pageTitle"
         :is-authenticated="isAuthenticated"
-        :fun-mode="funMode"
-        :streak="streak"
-        :points="points"
         :show-completed="showCompleted"
         :sort-mode="sortMode"
         :has-current-list="!!currentList"
@@ -36,13 +33,6 @@
         @export-current-list="copyCurrentListToClipboard"
         @open-search="() => (isSearchSheetOpen = true)"
         @select-category="handleToolbarCategoryClick"
-      />
-
-      <GamificationPopovers
-        :is-authenticated="isAuthenticated"
-        :fun-mode="funMode"
-        :streak="streak"
-        :points="points"
       />
 
       <ion-content :fullscreen="true" class="ion-padding-top">
@@ -145,11 +135,10 @@ import {add} from 'ionicons/icons';
 import {computed, onMounted, ref, watch} from 'vue';
 import {App} from '@capacitor/app';
 import {Capacitor} from '@capacitor/core';
-import {dropboxService, gamificationService, todoService} from '../services';
+import {dropboxService, todoService} from '../services';
 import {TodoItem} from '../services/TodoService';
 import MainToolbar from '../components/MainToolbar.vue';
 import SideMenu from '../components/SideMenu.vue';
-import GamificationPopovers from '../components/GamificationPopovers.vue';
 import WelcomeCard from '../components/WelcomeCard.vue';
 import EmptyListsState from '../components/EmptyListsState.vue';
 import TodoListView from '../components/TodoListView.vue';
@@ -183,9 +172,6 @@ const isLoading = ref(false);
 const isRefreshing = ref(false);
 // Local, debounced visibility for the inline syncing banner
 const syncingVisible = ref(false);
-const points = computed(() => gamificationService.points.value);
-const streak = computed(() => gamificationService.streak.value);
-const funMode = computed(() => gamificationService.funMode.value);
 
 const {
   quickAddTodo,

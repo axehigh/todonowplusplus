@@ -60,28 +60,6 @@
             <ion-icon :icon="searchOutline"></ion-icon>
           </ion-button>
         </span>
-        <span v-if="isAuthenticated && funMode" class="ag-tooltip" data-label="Daily streak">
-          <ion-badge
-            id="btnStreakInfo"
-            color="tertiary"
-            class="header-badge"
-            aria-label="Streak, tap for info"
-          >
-            <ion-icon :icon="flameOutline" class="badge-icon"></ion-icon>
-            {{ streak }}
-          </ion-badge>
-        </span>
-        <span v-if="isAuthenticated && funMode" class="ag-tooltip" data-label="Points">
-          <ion-badge
-            id="btnPointsInfo"
-            color="secondary"
-            class="header-badge"
-            aria-label="Points, tap for info"
-          >
-            <ion-icon :icon="starOutline" class="badge-icon"></ion-icon>
-            {{ points }}
-          </ion-badge>
-        </span>
         <span class="ag-tooltip" :data-label="showCompleted ? 'Hide Completed' : 'Show Completed'">
           <ion-button id="btnToggleCompleted" @click="$emit('update:showCompleted', !showCompleted)" :aria-label="showCompleted ? 'Hide Completed' : 'Show Completed'">
             <ion-icon :icon="showCompleted ? eyeOutline : eyeOffOutline"></ion-icon>
@@ -131,12 +109,9 @@ import {
   IonMenuButton,
   IonTitle,
   IonSearchbar,
-  IonBadge,
   IonIcon,
 } from '@ionic/vue';
 import {
-  flameOutline,
-  starOutline,
   eyeOutline,
   eyeOffOutline,
   swapVerticalOutline,
@@ -151,9 +126,6 @@ import { computed } from 'vue';
 const props = defineProps<{
   pageTitle: string;
   isAuthenticated: boolean;
-  funMode: boolean;
-  streak: number;
-  points: number;
   showCompleted: boolean;
   sortMode: 'manual' | 'priority';
   hasCurrentList: boolean;
